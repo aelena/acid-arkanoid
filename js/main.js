@@ -27,6 +27,23 @@ function saveHi() {
   try { localStorage.setItem(HI_KEY, String(s.hi)); } catch { /* ignore */ }
 }
 
+/**
+ * The giant error window is a rarity: it turns up on one visit to the desktop
+ * stage out of every five to ten, tracked across sessions. `?popup=1` forces it.
+ */
+function rollPopup() {
+  if (params.has('popup')) return true;
+  const fresh = () => 5 + Math.floor(Math.random() * 6);
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem('brickmas.popup')); } catch { /* ignore */ }
+  if (!st || !(st.at >= 5 && st.at <= 10)) st = { n: 0, at: fresh() };
+  st.n++;
+  const hit = st.n >= st.at;
+  if (hit) st = { n: 0, at: fresh() };
+  try { localStorage.setItem('brickmas.popup', JSON.stringify(st)); } catch { /* ignore */ }
+  return hit;
+}
+
 function setStatus() {
   $('status').textContent = mode === 'title' ? 'Ready' : paused ? 'Paused' : STAGES[s.stage].name;
   $('pause').textContent = paused ? 'Resume' : 'Pause';
@@ -93,7 +110,8 @@ function dispatch(events) {
       case 'bauble': audio.bauble(); break;
       case 'glitch': case 'surprise': audio.glitch(); break;
       case 'clear': case 'finale': audio.clear(); saveHi(); break;
-      case 'stage': audio.setStage(e.n); setStatus(); break;
+      case 'stage': audio.setStage(e.n); setStatus(); if (e.n === 4) s.special = rollPopup(); break;
+      case 'popup': if (e.dead) audio.clear(); else audio.error(); break;
     }
   }
   renderer.handle(events, s, reduced());

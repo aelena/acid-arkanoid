@@ -2,15 +2,15 @@
 
 > 1986 called. Reality is no longer supported.
 
-A five-minute brick breaker that starts as a faithful-feeling 8-bit home-computer game and slowly loses its mind: attribute clash, copper bars, acid basslines, a crashed mid-90s desktop, pixel aliens, total corruption and, finally, a Christmas that refuses to be closed.
+A five-minute brick breaker that starts as a faithful-feeling 8-bit home-computer game and slowly loses its mind: attribute clash, copper bars, acid basslines, a crashed mid-90s desktop, pixel aliens, total corruption. What comes after that is for those who last the distance.
 
 **▶ Play it: <https://aelena.github.io/acid-arkanoid/>**
 
-![A tour through all eight stages](docs/tour.gif)
+![A tour through the first seven stages](docs/tour.gif)
 
 Vanilla HTML, CSS and JavaScript. No build step, no frameworks, no image, font or audio files: every pixel is drawn on a Canvas 2D context and every sound is synthesised live with the Web Audio API. The whole game is about 90 KB of unminified source.
 
-There is also a longer [trailer video](https://aelena.github.io/acid-arkanoid/docs/trailer.webm) (WebM, about a minute).
+There is also a longer [trailer video](https://aelena.github.io/acid-arkanoid/docs/trailer.webm) (WebM, under a minute).
 
 ## The five-minute arc
 
@@ -22,11 +22,10 @@ You never lose control of the bat. Everything around it is another matter.
 | 0:45 | **Signal Infection** | Stray colour cells bleed into the screen, the border flickers, bricks start to glow, the beeper finds a groove. First power-ups. |
 | 1:15 | **Acid Overdrive** | Copper bars, sine rasters, colour cycling, multiball, and a resonant acid bassline joins a proper kick drum. The surviving bricks start to sway. |
 | 2:00 | **Geometry Collapse** | A rotating polygon tunnel; the formation shears itself apart row by row. |
-| 2:40 | **Desktop 95** | A four-pane flag made of bricks waves its way around a teal desktop while error dialogs leave trails behind them. Your bat is now a button. |
+| 2:40 | **Desktop 95** | A four-pane flag made of bricks waves its way around a teal desktop while error dialogs leave trails behind them. Your bat is now a button. Once in a while, something much bigger crashes too. |
 | 3:20 | **Invaders Detected** | Three squads of individually animated pixel critters march to the beat above destructible bunkers. |
 | 4:00 | **Reality Corruption** | Orbiting brick rings, plasma, channel splitting, glitch slices, 148 BPM. |
-| 4:35 | **XMAS.EXE** | A brick Christmas tree with ornaments and a star, candy canes, bouncing baubles, snowfall, fairy lights, critters in Santa hats and an original bell melody over the acid. |
-| 5:00+ | **Endless Xmas** | Waves keep coming: the tree, a gift box, a spinning snowflake, bauble rings. Each one a little faster. |
+| 4:35 | **???** | Not telling. Keep the ball alive and find out. |
 
 Clearing a stage early jumps the clock forward, so good players get there sooner; the clock alone carries everyone else through. Running out of lives costs a quarter of your score, never the run.
 
@@ -34,7 +33,7 @@ Clearing a stage early jumps the clock forward, so good players get there sooner
 | --- | --- | --- |
 | ![Classic](docs/stage-0-classic.png) | ![Signal Infection](docs/stage-1-infection.png) | ![Acid Overdrive](docs/stage-2-acid.png) |
 | ![Geometry Collapse](docs/stage-3-geometry.png) | ![Desktop 95](docs/stage-4-desktop.png) | ![Invaders Detected](docs/stage-5-invaders.png) |
-| ![Reality Corruption](docs/stage-6-corruption.png) | ![XMAS.EXE](docs/stage-7-xmas.png) | ![Title screen](docs/title.png) |
+| ![Reality Corruption](docs/stage-6-corruption.png) | ![Title screen](docs/title.png) | |
 
 ## How to play
 
@@ -74,11 +73,7 @@ node tools/serve.mjs        # http://localhost:8000
 python -m http.server 8000
 ```
 
-Useful URL parameters: `?demo=1` (autopilot), `&stage=0..7`, `&seed=1234`, `&mute=1`, `&fx=0` (reduced effects).
-
-## Deploy to GitHub Pages
-
-The repository root is the site. In **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`. All paths are relative, so it works from a project sub-path, and `.nojekyll` is included.
+Useful URL parameters: `?demo=1` (autopilot), `&stage=0..6`, `&seed=1234`, `&mute=1`, `&fx=0` (reduced effects), `&popup=1` (force the rare desktop crash).
 
 ## Tests
 
@@ -101,7 +96,7 @@ The unit tests run complete six-minute games headlessly with a seeded autopilot,
 | `js/physics.js` | Circle-versus-rectangle collision with sub-stepping, bat deflection, speed normalisation. |
 | `js/assets.js` | Timeline, brick formations, pixel-art masks, seeded RNG. Pure data. |
 | `js/render.js` | Canvas renderer: half-resolution feedback buffer for backgrounds, crisp gameplay layer, post effects, pixel-font HUD. Drops its costliest passes automatically on slow machines. |
-| `js/audio.js` | One 16-step sequencer for the whole game, on its own look-ahead clock. Stages switch layers on bar lines with a fill, so the music never restarts. Kick, noise hats, clap, resonant acid bass, FM bells, limiter. |
+| `js/audio.js` | One 16-step sequencer for the whole game, on its own look-ahead clock. Stages switch layers on bar lines with a fill, so the music never restarts. Kick, noise hats, clap, resonant acid bass, limiter. |
 | `js/font.js` | The original 5×7 bitmap font and sprite-mask drawing. |
 | `js/main.js` | Input, frame loop, and wiring of game events to sound and visuals. |
 

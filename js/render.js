@@ -71,6 +71,12 @@ export function createRenderer(canvas) {
         case 'bauble':
           spark(e.x, e.y, 16, e.hue, 70, 280, 4, 1); float(e.x, e.y, '+' + e.pts, e.hue);
           break;
+        case 'popup':
+          if (e.spawn) { glitchT = Math.max(glitchT, 0.4); break; }
+          spark(e.x, e.y, 8, 230, 75, 220, 5);
+          if (e.dead) { for (let i = 0; i < 9; i++) spark(e.cx + (Math.random() - 0.5) * 280, e.cy + (Math.random() - 0.5) * 100, 12, i % 2 ? 230 : 0, i % 2 ? 40 : 80, 320, 7, 1.2); shake = 10; glitchT = 0.5; }
+          float(e.x, e.y - 10, '+' + e.pts, 60);
+          break;
         case 'paddle': if (st >= 2) spark(e.x, e.y + 4, 4, 180, 70, 150, 3, 0.3); break;
         case 'lost': shake = 10; glitchT = 0.45; break;
         case 'power': float(s.paddle.x, PADDLE_Y - 26, e.kind === 'L' ? '1UP' : 'OK!', POWER_HUES[e.kind]); spark(s.paddle.x, PADDLE_Y, 14, POWER_HUES[e.kind], 65, 260); break;
@@ -125,6 +131,26 @@ export function createRenderer(canvas) {
     bevel(c, x + d.w / 2 - 32, y + d.h - 30, 64, 22);
     drawText(c, 'OK', x + d.w / 2, y + d.h - 26, 2, '#000', 'center', false);
   }
+  // The rare giant error window: a real, destructible obstacle. While it lives
+  // it is stamped into the background buffer every few pixels of travel, which
+  // leaves the cascading "memory corruption" trail of an un-repainted desktop.
+  let stamp = { x: -99, y: -99 };
+  function drawPopup(c, px, py) {
+    const x = Math.round(px / 2) * 2, y = Math.round(py / 2) * 2, w = 300, h = 120;
+    bevel(c, x, y, w, h);
+    c.fillStyle = '#0a246a'; c.fillRect(x + 4, y + 4, w - 8, 22);
+    drawText(c, 'CRITICAL ERROR', x + 10, y + 8, 2, '#fff', 'left', false);
+    bevel(c, x + w - 24, y + 7, 16, 16);
+    drawText(c, 'X', x + w - 21, y + 12, 1, '#000', 'left', true);
+    c.fillStyle = '#e8321e'; c.beginPath(); c.arc(x + 36, y + 58, 17, 0, TAU); c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath();
+    c.moveTo(x + 28, y + 50); c.lineTo(x + 44, y + 66); c.moveTo(x + 44, y + 50); c.lineTo(x + 28, y + 66); c.stroke();
+    drawText(c, 'FATAL ERROR 0X1986', x + 64, y + 42, 2, '#000', 'left', false);
+    drawText(c, 'AT ADDRESS C0FFEE', x + 64, y + 60, 2, '#000', 'left', false);
+    bevel(c, x + 74, y + 88, 68, 22); drawText(c, 'OK', x + 108, y + 92, 2, '#808080', 'center', false);
+    bevel(c, x + 158, y + 88, 84, 22); drawText(c, 'REBOOT', x + 200, y + 92, 2, '#000', 'center', false);
+  }
+
   // The candy cane is stroked once into a sprite, then only rotated and blitted.
   const caneC = buffer(96, 96);
   {
@@ -194,7 +220,9 @@ export function createRenderer(canvas) {
         if (d.y < TOP || d.y + d.h > H) { d.vy *= -1; d.y = Math.max(TOP, Math.min(H - d.h, d.y)); }
         dialog(c, d);
       }
-      if (Math.random() < 0.004) { c.fillStyle = '#008080'; c.fillRect(0, 0, W, H); }
+      const q = s.popup;
+      if (q && Math.abs(q.x - stamp.x) + Math.abs(q.y - stamp.y) > 17) { drawPopup(c, q.x, q.y); stamp = { x: q.x, y: q.y }; }
+      else if (!q && Math.random() < 0.004) { c.fillStyle = '#008080'; c.fillRect(0, 0, W, H); }
       return;
     }
     if (st === 5) {
@@ -339,6 +367,12 @@ export function createRenderer(canvas) {
   }
 
   function drawActors(s, v) {
+    const q = s.popup;
+    if (q) {
+      const j = q.flash > 0 && !v.reduced ? (Math.random() - 0.5) * 6 * q.flash : 0;
+      drawPopup(g, q.x + j, q.y);
+      if (q.flash > 0) { g.fillStyle = `rgba(255,255,255,${q.flash * 0.5})`; g.fillRect(Math.round(q.x), Math.round(q.y), q.w, q.h); }
+    }
     for (const a of s.inv.list) if (a.alive) drawAlien(a, s, true);
     for (const f of s.flyers) drawAlien(f, s, false);
     for (const o of s.baubles) {

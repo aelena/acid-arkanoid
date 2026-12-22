@@ -134,3 +134,33 @@ test('the easter egg only pays out once per run', () => {
   assert.equal(g.egg(), true);
   assert.equal(g.egg(), false);
 });
+
+test('the giant error window is rare, stays in bounds, and can be destroyed', () => {
+  const plain = createGame({ seed: 4, autopilot: true });
+  plain.start(4); run(plain, 12);
+  assert.equal(plain.s.popup, null, 'never appears unless the shell asks for it');
+
+  const g = createGame({ seed: 4 });
+  g.start(4); g.s.special = true; g.launch();
+  g.s.bricks.forEach((b) => (b.hp = 1e9)); // keep the stage alive
+  g.s.lives = 1e9;
+  let seenAlive = false, killed = false, hits = 0;
+  for (let i = 0; i < 120 * 30 && !killed; i++) {
+    g.update(DT);
+    const q = g.s.popup;
+    if (q) {
+      seenAlive = true;
+      assert.ok(q.x >= 0 && q.x + q.w <= W && q.y >= TOP && q.y + q.h <= 400);
+      const b = g.s.balls[0]; // keep firing the ball straight up into it
+      if (b && !b.stuck && i % 60 === 0) { b.x = q.x + q.w / 2; b.y = q.y + q.h + 30; b.vx = 0; b.vy = -300; }
+    }
+    for (const e of g.s.events) if (e.type === 'popup' && !e.spawn) { hits++; killed = e.dead; }
+    g.s.events.length = 0;
+  }
+  assert.ok(seenAlive, 'appears a few seconds into the stage');
+  assert.ok(killed, `destroyed after ${hits} hits`);
+  assert.equal(hits, 12);
+  assert.equal(g.s.popup, null);
+  run(g, 10);
+  assert.equal(g.s.popup, null, 'only one per stage');
+});

@@ -284,6 +284,12 @@ export class AudioEngine {
     this.hiss(t, 0.12, 0.1, 1800, 'bandpass', 1);
   }
   march(n) { this.tone('square', hz([12, 15, 10, 13][n % 4]), null, 0.07, 0.13, { cutoff: 700 }); }
+  /** A stern two-note system chord for the giant error window. */
+  error() {
+    if (!this.ok('error', 0.06)) return;
+    const t = this.ctx.currentTime;
+    for (const f of [311, 233, 156]) this.tone('square', f, t, 0.22, 0.09, { cutoff: 1800, send: 0.3 });
+  }
   bauble() { const t = this.ctx?.currentTime; if (t === undefined) return; this.bell(t, 1760, 0.12); this.bell(t + 0.07, 2637, 0.09); }
   glitch() {
     const t = this.ctx?.currentTime;

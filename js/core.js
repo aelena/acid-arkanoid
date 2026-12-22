@@ -31,6 +31,9 @@ export function createGame(opts = {}) {
     baseSpeed: 300, rally: 0, pity: 0, stuckT: 0, everLaunched: false,
     flyT: 12, baubleT: 0, surprise: 0, egg: false, aiAim: 0,
     notice: '', noticeT: 0,
+    // Rare giant "critical error" window on the desktop stage. `special` is set
+    // by the shell (once every 5-10 visits) or by tests.
+    popup: null, special: false, popupDone: false,
     events: [],
   };
   const emit = (type, data) => { if (s.events.length < 400) s.events.push({ type, ...data }); };
@@ -89,7 +92,7 @@ export function createGame(opts = {}) {
 
   function enter(n, byTime) {
     const old = s.bricks.filter(alive);
-    s.stage = n; s.stageT = 0; s.surprise = 0;
+    s.stage = n; s.stageT = 0; s.surprise = 0; s.popup = null;
     const keep = byTime && STAGES[n].keep && old.length >= 10;
     if (keep) {
       s.motion = STAGES[n].motion; s.motionT = 0;
@@ -124,6 +127,7 @@ export function createGame(opts = {}) {
       score: 0, lives: 3, continues: 0, combo: 0, comboT: 0, mult: 1, bestCombo: 0,
       balls: [], bricks: [], drops: [], flyers: [], baubles: [],
       rally: 0, pity: 0, everLaunched: false, egg: false, events: [],
+      popup: null, special: false, popupDone: false,
     });
     s.fx = { wide: 0, slow: 0, fire: 0 };
     s.inv.list = [];
@@ -261,6 +265,21 @@ export function createGame(opts = {}) {
     }
   }
 
+  function movePopup(dt) {
+    if (s.stage === 4 && s.special && !s.popupDone && s.stageT >= 5) {
+      s.popupDone = true;
+      s.popup = { x: 40 + rng() * 380, y: TOP + 8, w: 300, h: 120, vx: (rng() < 0.5 ? -1 : 1) * 82, vy: 56, hp: 12, flash: 0 };
+      announce('CRITICAL ERROR', 2.2);
+      emit('popup', { spawn: true, x: s.popup.x + 150, y: s.popup.y + 60 });
+    }
+    const q = s.popup;
+    if (!q) return;
+    q.x += q.vx * dt; q.y += q.vy * dt;
+    if (q.flash > 0) q.flash -= dt * 5;
+    if (q.x < 0) { q.x = 0; q.vx = Math.abs(q.vx); } else if (q.x > W - q.w) { q.x = W - q.w; q.vx = -Math.abs(q.vx); }
+    if (q.y < TOP) { q.y = TOP; q.vy = Math.abs(q.vy); } else if (q.y > 400 - q.h) { q.y = 400 - q.h; q.vy = -Math.abs(q.vy); }
+  }
+
   function movePaddle(dt) {
     const p = s.paddle, x0 = p.x;
     if (s.autopilot) {
@@ -360,6 +379,17 @@ export function createGame(opts = {}) {
         emit('bauble', { x: o.x, y: o.y, hue: o.hue, pts, combo: s.combo });
       }
       if (s.baubles.some((o) => !o.alive)) s.baubles = s.baubles.filter(alive);
+      const q = s.popup;
+      if (q) {
+        const c = circleRect(b.x, b.y, b.r, q.x, q.y, q.w, q.h);
+        if (c) {
+          bounceAway(b, c); // too big to burn through, even with a fireball
+          q.hp -= fire ? 3 : 1; q.flash = 1;
+          const dead = q.hp <= 0, pts = addCombo(dead ? 1000 : 20);
+          emit('popup', { x: b.x, y: b.y, cx: q.x + q.w / 2, cy: q.y + q.h / 2, dead, pts, combo: s.combo });
+          if (dead) { s.popup = null; drop(q.x + q.w / 2, q.y + q.h / 2, true); }
+        }
+      }
     }
   }
 
@@ -413,6 +443,7 @@ export function createGame(opts = {}) {
     }
     moveBricks(dt);
     moveInvaders(dt);
+    movePopup(dt);
     const sp = speed();
     for (const b of s.balls) moveBall(b, dt, sp);
     if (s.balls.some((b) => b.y > H + 20)) {

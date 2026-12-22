@@ -1,5 +1,6 @@
 // Regenerates the README media in docs/: one screenshot per stage, a short
-// animated GIF tour and a WebM trailer. Uses the built-in autopilot (?demo=1).
+// animated GIF tour and a WebM trailer. The final stage is deliberately left
+// out of all of them: it is a surprise for players who get that far. Uses the built-in autopilot (?demo=1).
 // Run with: npm run media
 import { mkdirSync, writeFileSync, renameSync, rmSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -8,7 +9,7 @@ import { serve } from './serve.mjs';
 
 const { GIFEncoder, quantize, applyPalette } = gifenc;
 const PORT = 8126, URL = `http://127.0.0.1:${PORT}/?demo=1&mute=1&seed=1986`;
-const NAMES = ['classic', 'infection', 'acid', 'geometry', 'desktop', 'invaders', 'corruption', 'xmas'];
+const NAMES = ['classic', 'infection', 'acid', 'geometry', 'desktop', 'invaders', 'corruption'];
 const only = process.argv[2]; // "shots" | "gif" | "video" | undefined (all)
 mkdirSync('docs', { recursive: true });
 const server = await serve(PORT);
@@ -21,7 +22,7 @@ if (!only || only === 'shots') {
   await page.waitForTimeout(1500);
   await page.locator('#win').screenshot({ path: 'docs/title.png' });
   await page.goto(URL);
-  for (let n = 0; n < 8; n++) {
+  for (let n = 0; n < NAMES.length; n++) {
     await go(page, n);
     await page.waitForTimeout(n === 4 ? 9000 : 6500);
     await page.locator('#win').screenshot({ path: `docs/stage-${n}-${NAMES[n]}.png` });
@@ -35,7 +36,7 @@ if (!only || only === 'gif') {
   const page = await browser.newPage({ viewport: { width: 880, height: 772 } });
   await page.goto(URL);
   const gif = GIFEncoder();
-  for (const [n, warm, secs] of [[0, 3, 2.2], [1, 9, 1.8], [2, 4, 2.4], [3, 4, 2.2], [4, 7, 2.4], [5, 4, 2.4], [6, 4, 2.4], [7, 5, 3.2]]) {
+  for (const [n, warm, secs] of [[0, 3, 2.2], [1, 9, 1.8], [2, 4, 2.4], [3, 4, 2.2], [4, 7, 2.4], [5, 4, 2.4], [6, 4, 2.8]]) {
     await go(page, n);
     await page.waitForTimeout(warm * 1000);
     const frames = await page.evaluate(async ({ GW, GH, MS, count }) => {
@@ -70,7 +71,7 @@ if (!only || only === 'video') {
   const ctx = await browser.newContext({ viewport: { width: 880, height: 772 }, recordVideo: { dir: 'docs/.video', size: { width: 880, height: 772 } } });
   const page = await ctx.newPage();
   await page.goto(URL);
-  for (const [n, secs] of [[0, 6], [1, 5], [2, 6], [3, 6], [4, 7], [5, 7], [6, 7], [7, 9]]) { await go(page, n); await page.waitForTimeout(secs * 1000); }
+  for (const [n, secs] of [[0, 6], [1, 5], [2, 6], [3, 6], [4, 7], [5, 7], [6, 8]]) { await go(page, n); await page.waitForTimeout(secs * 1000); }
   const video = page.video();
   await ctx.close();
   renameSync(await video.path(), 'docs/trailer.webm');

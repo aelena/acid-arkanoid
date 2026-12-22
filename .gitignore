@@ -1,0 +1,10 @@
+# Local-only handoff material (kept out of the published repo)
+SPECS.md
+reference/
+graft/
+.claude/
+_memoria.md
+
+node_modules/
+test-results/
+*.log

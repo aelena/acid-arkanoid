@@ -1,0 +1,86 @@
+/* The page is a fake mid-90s application window; the game lives inside it. */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: #000;
+  color: #000;
+  font: 12px/1.2 Tahoma, "MS Sans Serif", Geneva, Arial, sans-serif;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.win {
+  --chrome: 104px; /* title bar + toolbar + status bar */
+  width: min(100vw, calc((100dvh - var(--chrome)) * 4 / 3), 1180px);
+  background: #c0c0c0;
+  padding: 3px;
+  border: 2px solid;
+  border-color: #fff #404040 #404040 #fff;
+  box-shadow: 1px 1px 0 #000;
+}
+.titlebar {
+  display: flex; align-items: center; gap: 6px;
+  background: #000080; color: #fff;
+  padding: 3px 3px 3px 5px;
+  font-size: 13px; letter-spacing: .5px;
+}
+.titlebar strong { flex: 1; white-space: nowrap; overflow: hidden; }
+.ico {
+  width: 14px; height: 14px; flex: none; background: #000;
+  box-shadow: inset 3px 3px 0 -1px #f00, inset -3px 3px 0 -1px #0f0, inset 0 -4px 0 -1px #0ff;
+}
+.tb { display: flex; gap: 2px; }
+button, select {
+  font: inherit; color: #000; background: #c0c0c0;
+  border: 2px solid; border-color: #fff #404040 #404040 #fff;
+  padding: 4px 10px; cursor: pointer; border-radius: 0;
+}
+button:active { border-color: #404040 #fff #fff #404040; padding: 5px 9px 3px 11px; }
+button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+.tb button { width: 20px; height: 18px; padding: 0; font-weight: bold; line-height: 1; }
+.tb button:active { padding: 1px 0 0 1px; }
+select { background: #fff; border-color: #404040 #fff #fff #404040; padding: 3px 4px; max-width: 100%; }
+.screen {
+  position: relative;
+  padding: 2.6%;
+  background: #0000d7;
+  border: 2px solid; border-color: #404040 #fff #fff #404040;
+  margin: 3px 0;
+}
+.screen::after { /* scanlines */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, .2) 2px 3px);
+}
+canvas {
+  display: block; width: 100%; height: auto; aspect-ratio: 4 / 3;
+  background: #000;
+  image-rendering: pixelated;
+  touch-action: none;
+  cursor: crosshair;
+  outline: none;
+}
+.toolbar { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; padding: 3px 2px; }
+.toolbar label { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.statusbar { display: flex; gap: 3px; margin-top: 3px; }
+.statusbar span {
+  flex: 1; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border: 1px solid; border-color: #808080 #fff #fff #808080;
+}
+.statusbar span + span { flex: 0 1 auto; }
+.win:fullscreen { width: 100vw; height: 100vh; display: flex; flex-direction: column; align-items: stretch; border: 0; }
+.win:fullscreen .screen { flex: 1; min-height: 0; display: grid; place-items: center; padding: 1.5vmin; }
+.win:fullscreen canvas { width: auto; height: 100%; max-width: 100%; }
+@media (max-width: 560px) {
+  .win { --chrome: 140px; border-width: 0; padding: 0; }
+  button { padding: 7px 10px; }
+  .statusbar span + span { display: none; }
+}
+@media (max-height: 480px) {
+  .win { --chrome: 72px; }
+  .statusbar { display: none; }
+}

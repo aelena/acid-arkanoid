@@ -8,3 +8,4 @@ _memoria.md
 node_modules/
 test-results/
 *.log
+.ignore

@@ -106,10 +106,10 @@ try {
   await step('reset returns to the title; repeated restarts are clean; high score persists', async () => {
     for (let i = 0; i < 4; i++) {
       await page.click('#restart'); assert.equal((await state(page)).mode, 'title');
-      await page.selectOption('#mode', String([0, 4, 7, 0][i]));
+      await page.selectOption('#mode', String([0, 4, 6, 0][i]));
       await page.click('#game'); await page.waitForTimeout(150);
       const s = await state(page);
-      assert.equal(s.mode, 'play'); assert.equal(s.stage, [0, 4, 7, 0][i]); assert.equal(s.score, 0);
+      assert.equal(s.mode, 'play'); assert.equal(s.stage, [0, 4, 6, 0][i]); assert.equal(s.score, 0);
     }
     assert.ok(Number(await page.evaluate(() => localStorage.getItem('brickmas.hi'))) > 0);
   });

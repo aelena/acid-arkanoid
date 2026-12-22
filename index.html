@@ -6,6 +6,13 @@
   <title>BRICKMAS.EXE — Christmas Acid Edition</title>
   <meta name="description" content="A five-minute psychedelic brick breaker that starts in 1986 and does not stay there. Vanilla JS, procedural graphics and sound.">
   <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="Brickmas">
+  <script>
+    // Installing and offline play need HTTPS, and the host does not force it.
+    if (location.protocol === 'http:' && location.hostname === 'aelena.com') location.replace('https:' + location.href.slice(5));
+  </script>
   <meta property="og:title" content="BRICKMAS.EXE — Christmas Acid Edition">
   <meta property="og:description" content="1986 called. Reality is no longer supported. A five-minute psychedelic brick breaker.">
   <meta property="og:image" content="docs/stage-2-acid.png">
@@ -24,13 +31,15 @@
       </span>
     </header>
     <div class="screen" id="screen">
-      <canvas id="game" width="768" height="576" tabindex="0" aria-label="BRICKMAS.EXE brick breaker. Move the bat with the mouse, touch or arrow keys; press space to launch."></canvas>
+      <canvas id="game" width="768" height="576" tabindex="0" aria-label="BRICKMAS.EXE brick breaker. Move the bat with the mouse, touch or arrow keys; press space to launch, and to fire on the invaders stage."></canvas>
     </div>
     <footer class="toolbar">
       <button id="pause">Pause</button>
       <button id="mute">Sound: on</button>
       <button id="restart">Reset</button>
       <button id="full">Fullscreen</button>
+      <button id="about">About</button>
+      <button id="install" hidden>Install</button>
       <label>Start at
         <select id="mode">
           <option value="0">1986 / Classic (full campaign)</option>
@@ -43,7 +52,22 @@
       <label><input id="reduced" type="checkbox"> Reduced effects</label>
     </footer>
     <div class="statusbar"><span id="status">Ready</span><span>Contains flashing patterns</span></div>
+    <button id="fire" tabindex="-1" hidden>FIRE</button>
   </main>
+  <dialog id="about-box" aria-labelledby="about-title">
+    <div class="titlebar">
+      <span class="ico" aria-hidden="true"></span>
+      <strong id="about-title">About BRICKMAS.EXE</strong>
+      <span class="tb"><button id="about-close" title="Close" aria-label="Close">&times;</button></span>
+    </div>
+    <div class="about">
+      <p><b>BRICKMAS.EXE</b><br>Christmas Acid Edition<br>Version <span id="version"></span></p>
+      <canvas id="qr" role="img" aria-label="QR code that opens the game"></canvas>
+      <p>Scan to play, or go to<br><a id="share-url" target="_blank" rel="noopener"></a></p>
+      <p id="ios-hint" hidden>To install on iPhone or iPad: tap the browser's Share button, then <b>Add to Home Screen</b>.</p>
+      <p class="row"><button id="share">Share</button><button id="about-ok" autofocus>OK</button></p>
+    </div>
+  </dialog>
   <noscript>This game needs JavaScript.</noscript>
   <script type="module" src="js/main.js"></script>
 </body>

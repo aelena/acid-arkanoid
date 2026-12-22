@@ -9,10 +9,13 @@ import { circleRect, paddleBounce, normalise, substeps } from './physics.js';
 
 const PADDLE_W = 104, PADDLE_WIDE = 160, PADDLE_H = 12, BALL_R = 6;
 const KEY_SPEED = 640, KEY_ACCEL = 9000;
+const SHOT_SPEED = 820, SHOT_BUFFER = 0.2; // one laser in flight, like the arcades
+const DANMAKU_SECS = 5, DANMAKU_GAP = 0.09, DANMAKU_SPEED = 330;
 const SURPRISES = {
   1: [[10, 'ball', 'GLITCH: EXTRA BALL']],
   2: [[1.5, 'M', 'ACID MULTIBALL']],
   4: [[6, 'drop', 'FREE UPDATE AVAILABLE']],
+  5: [[3, 'hint', 'CANNON ONLINE. FIRE!']],
   6: [[2, 'M', 'REALITY OVERFLOW']],
   7: [[4, 'drop', 'A GIFT FOR YOU']],
 };
@@ -26,7 +29,10 @@ export function createGame(opts = {}) {
     paddle: { x: W / 2, y: PADDLE_Y, w: PADDLE_W, targetW: PADDLE_W, h: PADDLE_H, vx: 0, kv: 0, dir: 0 },
     balls: [], bricks: [], drops: [], flyers: [], baubles: [],
     inv: { list: [], dir: 1, timer: 0, step: 0, total: 0, y0: 0, descend: true },
-    fx: { wide: 0, slow: 0, fire: 0 },
+    fx: { wide: 0, slow: 0, fire: 0, danmaku: 0 },
+    // Everything the bat fires: single lasers on the invaders stage, and the
+    // bullet curtain of the rare danmaku capsule.
+    shots: [], fireT: 0, danT: 0, danN: 0, danK: 0, danmakuDone: false,
     motion: 'none', motionT: 0, ringA: 0,
     baseSpeed: 300, rally: 0, pity: 0, stuckT: 0, everLaunched: false,
     flyT: 12, baubleT: 0, surprise: 0, egg: false, aiAim: 0,
@@ -62,6 +68,13 @@ export function createGame(opts = {}) {
     return any;
   }
 
+  /** The bat's cannon, only armed on the invaders stage. One laser at a time. */
+  function fire() {
+    if (!s.running || s.stage !== 5) return false;
+    s.fireT = SHOT_BUFFER; // a tap just before the last laser lands still counts
+    return true;
+  }
+
   function split() {
     if (s.balls.some((b) => b.stuck)) launch();
     const src = s.balls.slice();
@@ -93,6 +106,7 @@ export function createGame(opts = {}) {
   function enter(n, byTime) {
     const old = s.bricks.filter(alive);
     s.stage = n; s.stageT = 0; s.surprise = 0; s.popup = null;
+    s.shots = s.shots.filter((q) => q.danmaku); s.fireT = 0;
     const keep = byTime && STAGES[n].keep && old.length >= 10;
     if (keep) {
       s.motion = STAGES[n].motion; s.motionT = 0;
@@ -128,8 +142,9 @@ export function createGame(opts = {}) {
       balls: [], bricks: [], drops: [], flyers: [], baubles: [],
       rally: 0, pity: 0, everLaunched: false, egg: false, events: [],
       popup: null, special: false, popupDone: false,
+      shots: [], fireT: 0, danT: 0, danN: 0, danK: 0, danmakuDone: false,
     });
-    s.fx = { wide: 0, slow: 0, fire: 0 };
+    s.fx = { wide: 0, slow: 0, fire: 0, danmaku: 0 };
     s.inv.list = [];
     Object.assign(s.paddle, { x: W / 2, w: PADDLE_W, targetW: PADDLE_W, vx: 0, kv: 0 });
     enter(stage, false);
@@ -141,6 +156,7 @@ export function createGame(opts = {}) {
     else if (kind === 'S') s.fx.slow = 8;
     else if (kind === 'F') s.fx.fire = 7;
     else if (kind === 'L') s.lives = Math.min(5, s.lives + 1);
+    else if (kind === 'D') { s.fx.danmaku = DANMAKU_SECS; s.danT = 0; s.danN = 0; }
     s.score += 50;
     announce(POWER_NAMES[kind], 1.6);
     emit('power', { kind });
@@ -153,6 +169,7 @@ export function createGame(opts = {}) {
     for (const k of POWER_KINDS) { roll -= POWER_WEIGHTS[k]; if (roll <= 0) { kind = k; break; } }
     if (kind === 'L' && s.lives >= 5) kind = 'W';
     if (kind === 'M' && s.balls.length >= MAX_BALLS) kind = 'F';
+    if (kind === 'D') { if (s.danmakuDone) kind = 'F'; else s.danmakuDone = true; } // at most once a run
     return kind;
   }
 
@@ -183,6 +200,72 @@ export function createGame(opts = {}) {
       emit('brick', { ...info, dead: true, combo: s.combo, pts });
       drop(info.x, info.y, false);
     } else emit('brick', { ...info, dead: false, combo: s.combo, pts: 0 });
+  }
+
+  function hitAlien(a) {
+    a.alive = false;
+    const lone = a.baseY !== undefined;
+    const pts = addCombo(lone ? 150 : 50);
+    emit('invader', { x: a.x + ALIEN_W / 2, y: a.y + ALIEN_H / 2, type: a.type, hat: a.hat, pts, combo: s.combo });
+    drop(a.x + ALIEN_W / 2, a.y, lone);
+  }
+
+  function hitBauble(o) {
+    o.alive = false;
+    emit('bauble', { x: o.x, y: o.y, hue: o.hue, pts: addCombo(100), combo: s.combo });
+  }
+
+  function hitPopup(x, y, damage) {
+    const q = s.popup;
+    q.hp -= damage; q.flash = 1;
+    const dead = q.hp <= 0, pts = addCombo(dead ? 1000 : 20);
+    emit('popup', { x, y, cx: q.x + q.w / 2, cy: q.y + q.h / 2, dead, pts, combo: s.combo });
+    if (dead) { s.popup = null; drop(q.x + q.w / 2, q.y + q.h / 2, true); }
+  }
+
+  /** Try to spend a shot on whatever it touches. */
+  function shotHits(q) {
+    const touches = (o, w, h) => circleRect(q.x, q.y, q.r, o.x, o.y, w, h);
+    const b = s.bricks.find((o) => o.alive && touches(o, o.w, o.h));
+    if (b) { hitBrick(b, false); return true; }
+    const a = s.inv.list.find((o) => o.alive && touches(o, ALIEN_W, ALIEN_H)) || s.flyers.find((o) => o.alive && touches(o, ALIEN_W, ALIEN_H));
+    if (a) { hitAlien(a); return true; }
+    const o = s.baubles.find((u) => u.alive && Math.hypot(q.x - u.x, q.y - u.y) < q.r + u.r);
+    if (o) { hitBauble(o); return true; }
+    if (s.popup && touches(s.popup, s.popup.w, s.popup.h)) { hitPopup(q.x, q.y, 0.5); return true; }
+    return false;
+  }
+
+  function moveShots(dt) {
+    const p = s.paddle;
+    if (s.autopilot && s.stage === 5 && s.inv.list.some((a) => a.alive && Math.abs(a.x + ALIEN_W / 2 - p.x) < 24)) fire();
+    if (s.fireT > 0) {
+      s.fireT -= dt;
+      if (!s.shots.some((q) => !q.danmaku)) {
+        s.fireT = 0;
+        s.shots.push({ x: p.x, y: p.y - 12, vx: 0, vy: -SHOT_SPEED, r: 3, danmaku: false });
+        emit('shot', {});
+      }
+    }
+    if (s.fx.danmaku > 0 && (s.danT -= dt) <= 0) {
+      // Two sweeping three-way fans that cross each other, plus a slow half-ring
+      // every so often. Only one bullet in four is solid: if they all were, the
+      // capsule would wipe out a whole stage before anyone had seen it.
+      s.danT += DANMAKU_GAP;
+      const n = s.danN++;
+      const add = (a, v) => s.shots.push({ x: p.x, y: p.y - 8, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, r: 5, danmaku: true, solid: s.danK++ % 4 === 0, hue: (n * 14 + a * 60 + 360) % 360 });
+      const sweep = Math.sin(n * 0.23) * 0.95 * (n % 2 ? 1 : -1);
+      for (const k of [-1, 0, 1]) add(sweep + k * 0.2, DANMAKU_SPEED);
+      if (n % 14 === 0) for (let k = -5; k <= 5; k++) add(k * 0.25, DANMAKU_SPEED * 0.6);
+      if (n % 2 === 0) emit('danmaku', { n });
+    }
+    if (!s.shots.length) return;
+    for (const q of s.shots) {
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      q.dead = q.y < TOP || q.x < 0 || q.x > W || (q.solid !== false && shotHits(q));
+    }
+    s.shots = s.shots.filter((q) => !q.dead);
+    s.baubles = s.baubles.filter(alive);
   }
 
   function moveBricks(dt) {
@@ -358,25 +441,19 @@ export function createGame(opts = {}) {
         if (!a.alive) continue;
         const c = circleRect(b.x, b.y, b.r, a.x, a.y, ALIEN_W, ALIEN_H);
         if (!c) continue;
-        a.alive = false;
-        const lone = a.baseY !== undefined;
-        const pts = addCombo(lone ? 150 : 50);
         if (!fire) bounceAway(b, c);
-        emit('invader', { x: a.x + ALIEN_W / 2, y: a.y + ALIEN_H / 2, type: a.type, hat: a.hat, pts, combo: s.combo });
-        drop(a.x + ALIEN_W / 2, a.y, lone);
+        hitAlien(a);
         break;
       }
       for (const o of s.baubles) {
         if (!o.alive) continue;
         const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy);
         if (d >= b.r + o.r) continue;
-        o.alive = false;
-        const pts = addCombo(100);
+        hitBauble(o);
         if (!fire && d > 0) {
           const nx = dx / d, ny = dy / d, dot = b.vx * nx + b.vy * ny;
           if (dot < 0) { b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny; }
         }
-        emit('bauble', { x: o.x, y: o.y, hue: o.hue, pts, combo: s.combo });
       }
       if (s.baubles.some((o) => !o.alive)) s.baubles = s.baubles.filter(alive);
       const q = s.popup;
@@ -384,10 +461,7 @@ export function createGame(opts = {}) {
         const c = circleRect(b.x, b.y, b.r, q.x, q.y, q.w, q.h);
         if (c) {
           bounceAway(b, c); // too big to burn through, even with a fireball
-          q.hp -= fire ? 3 : 1; q.flash = 1;
-          const dead = q.hp <= 0, pts = addCombo(dead ? 1000 : 20);
-          emit('popup', { x: b.x, y: b.y, cx: q.x + q.w / 2, cy: q.y + q.h / 2, dead, pts, combo: s.combo });
-          if (dead) { s.popup = null; drop(q.x + q.w / 2, q.y + q.h / 2, true); }
+          hitPopup(b.x, b.y, fire ? 3 : 1);
         }
       }
     }
@@ -395,7 +469,7 @@ export function createGame(opts = {}) {
 
   function loseLife() {
     s.lives--; s.combo = 0; s.mult = 1; s.rally = 0;
-    s.fx.wide = s.fx.slow = s.fx.fire = 0;
+    s.fx.wide = s.fx.slow = s.fx.fire = s.fx.danmaku = 0;
     s.paddle.targetW = PADDLE_W;
     s.drops = [];
     emit('lost', {});
@@ -415,7 +489,7 @@ export function createGame(opts = {}) {
     if (kind === 'M') split();
     else if (kind === 'ball') {
       if (s.balls.length < MAX_BALLS) { const sp = speed(); s.balls.push({ x: W / 2, y: TOP + 20, vx: sp * 0.5, vy: sp * 0.85, r: BALL_R, stuck: false }); }
-    } else drop(60 + rng() * (W - 120), TOP + 10, true);
+    } else if (kind === 'drop') drop(60 + rng() * (W - 120), TOP + 10, true);
     announce(text, 2.2);
     emit('surprise', { kind });
   }
@@ -434,7 +508,7 @@ export function createGame(opts = {}) {
     }
     if (s.noticeT > 0) s.noticeT -= dt;
     if (s.comboT > 0 && (s.comboT -= dt) <= 0) { s.combo = 0; s.mult = 1; }
-    for (const k of ['wide', 'slow', 'fire']) {
+    for (const k of ['wide', 'slow', 'fire', 'danmaku']) {
       if (s.fx[k] > 0 && (s.fx[k] -= dt) <= 0) {
         s.fx[k] = 0;
         if (k === 'wide') s.paddle.targetW = PADDLE_W;
@@ -446,6 +520,7 @@ export function createGame(opts = {}) {
     movePopup(dt);
     const sp = speed();
     for (const b of s.balls) moveBall(b, dt, sp);
+    moveShots(dt);
     if (s.balls.some((b) => b.y > H + 20)) {
       s.balls = s.balls.filter((b) => b.y <= H + 20);
       if (!s.balls.length) loseLife();
@@ -482,5 +557,5 @@ export function createGame(opts = {}) {
     return true;
   }
 
-  return { s, start, update, launch, split, setPaddleX, egg, speed, setDir: (d) => { s.paddle.dir = d; } };
+  return { s, start, update, launch, fire, split, setPaddleX, egg, speed, give: applyPower, setDir: (d) => { s.paddle.dir = d; } };
 }

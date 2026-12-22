@@ -4,6 +4,7 @@ reference/
 graft/
 .claude/
 _memoria.md
+promo/
 
 node_modules/
 test-results/

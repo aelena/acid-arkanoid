@@ -4,13 +4,13 @@
 
 A five-minute brick breaker that starts as a faithful-feeling 8-bit home-computer game and slowly loses its mind: attribute clash, copper bars, acid basslines, a crashed mid-90s desktop, pixel aliens, total corruption. What comes after that is for those who last the distance.
 
-**▶ Play it: <https://aelena.github.io/acid-arkanoid/>**
+**▶ Play it: <https://aelena.com/acid-arkanoid/>**
 
 ![A tour through the first seven stages](docs/tour.gif)
 
-Vanilla HTML, CSS and JavaScript. No build step, no frameworks, no image, font or audio files: every pixel is drawn on a Canvas 2D context and every sound is synthesised live with the Web Audio API. The whole game is about 90 KB of unminified source.
+Vanilla HTML, CSS and JavaScript. No build step, no frameworks, no image, font or audio files (home-screen icons aside): every pixel is drawn on a Canvas 2D context and every sound is synthesised live with the Web Audio API. The whole game is about 100 KB of unminified source.
 
-There is also a longer [trailer video](https://aelena.github.io/acid-arkanoid/docs/trailer.webm) (WebM, under a minute).
+There is also a longer [trailer video](https://aelena.com/acid-arkanoid/docs/trailer.webm) (WebM, under a minute).
 
 ## The five-minute arc
 
@@ -23,7 +23,7 @@ You never lose control of the bat. Everything around it is another matter.
 | 1:15 | **Acid Overdrive** | Copper bars, sine rasters, colour cycling, multiball, and a resonant acid bassline joins a proper kick drum. The surviving bricks start to sway. |
 | 2:00 | **Geometry Collapse** | A rotating polygon tunnel; the formation shears itself apart row by row. |
 | 2:40 | **Desktop 95** | A four-pane flag made of bricks waves its way around a teal desktop while error dialogs leave trails behind them. Your bat is now a button. Once in a while, something much bigger crashes too. |
-| 3:20 | **Invaders Detected** | Three squads of individually animated pixel critters march to the beat above destructible bunkers. |
+| 3:20 | **Invaders Detected** | Three squads of individually animated pixel critters march to the beat above destructible bunkers, and your bat gets a cannon. |
 | 4:00 | **Reality Corruption** | Orbiting brick rings, plasma, channel splitting, glitch slices, 148 BPM. |
 | 4:35 | **???** | Not telling. Keep the ball alive and find out. |
 
@@ -41,7 +41,8 @@ Clearing a stage early jumps the clock forward, so good players get there sooner
 | --- | --- |
 | Mouse / touch drag | Move the bat (absolute position, no lag) |
 | ← → or A / D | Move the bat |
-| Space / Enter / tap | Start, launch the ball |
+| Space / Enter / click / tap | Start, launch the ball |
+| Space / click, or on touch a second finger or the FIRE button | Fire the cannon (invaders stage only, one laser at a time) |
 | P or Esc | Pause |
 | M | Sound on / off |
 | F | Fullscreen |
@@ -58,10 +59,13 @@ Clearing a stage early jumps the clock forward, so good players get there sooner
 | **S** | Slow motion for 8 seconds |
 | **F** | Fireball: punches straight through bricks for 7 seconds |
 | **L** | Extra life |
+| **D** | Danmaku: five seconds of bullet hell, with you on the right side of it. Rare; at most one a game |
 
 Lone critters drift across the later stages; shoot one down for a guaranteed capsule. The window furniture around the game is not entirely decorative either.
 
 **Reduced effects** (checkbox under the game, on by default if your system asks for reduced motion) removes feedback trails, particles, screen shake, glitches and border flicker while keeping all gameplay movement. The game contains flashing patterns in its normal mode.
+
+**On a phone**, it can be installed: use the Install button on the title screen (Android), or Share → Add to Home Screen (iPhone, iPad). Once loaded, it also plays offline. The About window has a QR code for passing it on.
 
 ## Run it locally
 
@@ -73,7 +77,7 @@ node tools/serve.mjs        # http://localhost:8000
 python -m http.server 8000
 ```
 
-Useful URL parameters: `?demo=1` (autopilot), `&stage=0..6`, `&seed=1234`, `&mute=1`, `&fx=0` (reduced effects), `&popup=1` (force the rare desktop crash).
+Useful URL parameters: `?demo=1` (autopilot), `&stage=0..6`, `&seed=1234`, `&mute=1`, `&fx=0` (reduced effects), `&popup=1` (force the rare desktop crash), `&danmaku=1` (a danmaku burst on every launch).
 
 ## Tests
 
@@ -98,6 +102,8 @@ The unit tests run complete six-minute games headlessly with a seeded autopilot,
 | `js/render.js` | Canvas renderer: half-resolution feedback buffer for backgrounds, crisp gameplay layer, post effects, pixel-font HUD. Drops its costliest passes automatically on slow machines. |
 | `js/audio.js` | One 16-step sequencer for the whole game, on its own look-ahead clock. Stages switch layers on bar lines with a fill, so the music never restarts. Kick, noise hats, clap, resonant acid bass, limiter. |
 | `js/font.js` | The original 5×7 bitmap font and sprite-mask drawing. |
+| `js/about.js` | Version number, About window with its QR code, sharing and installing. |
+| `sw.js` | Service worker: network first, cached copy when offline. |
 | `js/main.js` | Input, frame loop, and wiring of game events to sound and visuals. |
 
 ## Credits and homage

@@ -1,6 +1,6 @@
 {
   "name": "brickmas-exe",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "BRICKMAS.EXE - Christmas Acid Edition. A dependency-free psychedelic brick breaker. The game itself needs no build and no npm install; these scripts are only for tests and README media.",
   "type": "module",
@@ -8,7 +8,8 @@
     "start": "node tools/serve.mjs",
     "test": "node --test \"tests/unit/*.test.mjs\"",
     "test:browser": "node tests/browser/smoke.mjs",
-    "media": "node tools/capture.mjs"
+    "media": "node tools/capture.mjs",
+    "icons": "node tools/icons.mjs"
   },
   "devDependencies": {
     "gifenc": "^1.0.3",

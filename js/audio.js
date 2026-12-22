@@ -274,7 +274,7 @@ export class AudioEngine {
   power(kind) {
     const t = this.ctx?.currentTime;
     if (t === undefined) return;
-    const notes = kind === 'L' ? [36, 40, 43, 48, 52, 55] : kind === 'S' ? [48, 43, 40, 36] : [36, 43, 48, 55];
+    const notes = kind === 'L' || kind === 'D' ? [36, 40, 43, 48, 52, 55] : kind === 'S' ? [48, 43, 40, 36] : [36, 43, 48, 55];
     notes.forEach((n, k) => this.tone('square', hz(n), t + k * 0.055, 0.09, 0.07, { cutoff: 4000, send: 0.4 }));
   }
   invader() {
@@ -290,6 +290,9 @@ export class AudioEngine {
     const t = this.ctx.currentTime;
     for (const f of [311, 233, 156]) this.tone('square', f, t, 0.22, 0.09, { cutoff: 1800, send: 0.3 });
   }
+  shot() { this.tone('square', 180, null, 0.14, 0.08, { from: 1500, glide: 0.13, cutoff: 5000 }); }
+  /** Soft patter under the bullet curtain, climbing as it goes. */
+  danmaku(n) { this.tone('triangle', hz(36 + PENT[(n >> 1) % 5] + 12 * ((n >> 3) % 2)), null, 0.06, 0.06, { send: 0.4 }); }
   bauble() { const t = this.ctx?.currentTime; if (t === undefined) return; this.bell(t, 1760, 0.12); this.bell(t + 0.07, 2637, 0.09); }
   glitch() {
     const t = this.ctx?.currentTime;

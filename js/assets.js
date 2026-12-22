@@ -64,10 +64,10 @@ export const SANTA_HAT = [
   'WWWWWWWWW',
 ];
 
-export const POWER_KINDS = ['M', 'W', 'S', 'F', 'L'];
-export const POWER_WEIGHTS = { M: 4, W: 3, S: 2, F: 3, L: 0.7 };
-export const POWER_NAMES = { M: 'MULTIBALL', W: 'WIDE BAT', S: 'SLOW MOTION', F: 'FIREBALL', L: 'EXTRA LIFE' };
-export const POWER_HUES = { M: 180, W: 120, S: 240, F: 20, L: 330 };
+export const POWER_KINDS = ['M', 'W', 'S', 'F', 'L', 'D'];
+export const POWER_WEIGHTS = { M: 4, W: 3, S: 2, F: 3, L: 0.7, D: 0.3 }; // D is a rarity
+export const POWER_NAMES = { M: 'MULTIBALL', W: 'WIDE BAT', S: 'SLOW MOTION', F: 'FIREBALL', L: 'EXTRA LIFE', D: 'DANMAKU!!' };
+export const POWER_HUES = { M: 180, W: 120, S: 240, F: 20, L: 330, D: 290 };
 
 function brick(bx, by, w, h, hue, o = {}) {
   return {

@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { createGame } from '../../js/core.js';
 import { W, H, TOP, PADDLE_Y, MAX_BALLS, STAGES, LAST, XMAS_WAVES, buildFormation } from '../../js/assets.js';
 
+import { VERSION, QR } from '../../js/about.js';
+import { readFileSync } from 'node:fs';
+
 const DT = 1 / 120;
 function run(game, secs, each) {
   for (let i = 0; i < secs * 120; i++) { game.update(DT); each?.(game.s); game.s.events.length = 0; }
@@ -163,4 +166,52 @@ test('the giant error window is rare, stays in bounds, and can be destroyed', ()
   assert.equal(g.s.popup, null);
   run(g, 10);
   assert.equal(g.s.popup, null, 'only one per stage');
+});
+
+test('the cannon works only on the invaders stage, one laser at a time', () => {
+  const g = createGame({ seed: 2 });
+  g.start(2); g.launch();
+  assert.equal(g.fire(), false);
+  g.start(5); g.launch();
+  g.s.balls[0].x = 20; // keep the ball out of the way
+  const a = g.s.inv.list.at(-1), n = g.s.inv.list.length;
+  g.s.inv.timer = 1e9; g.s.bricks.forEach((b) => (b.alive = b === g.s.bricks[0])); // squad holds still, bunkers gone
+  g.s.bricks[0].hp = 1e9;
+  g.setPaddleX(a.x + 16);
+  assert.equal(g.fire(), true);
+  let most = 0;
+  run(g, 0.9, (s) => { most = Math.max(most, s.shots.length); if (a.alive) g.fire(); });
+  assert.equal(most, 1);
+  assert.equal(a.alive, false, 'laser hit the critter above the bat');
+  assert.ok(g.s.inv.list.filter((v) => v.alive).length >= n - 3);
+});
+
+test('danmaku fills the screen for a few seconds, then stops; its capsule is rare', () => {
+  const g = createGame({ seed: 2 });
+  g.start(2); g.launch(); g.give('D');
+  let most = 0; const before = g.s.bricks.filter((b) => b.alive).length;
+  run(g, 5.1, (s) => { most = Math.max(most, s.shots.length); });
+  assert.ok(most > 20 && most < 200, `${most} bullets`);
+  assert.equal(g.s.fx.danmaku, 0);
+  const left = g.s.bricks.filter((b) => b.alive).length;
+  assert.equal(g.s.stage, 2, 'does not swallow the stage');
+  assert.ok(left < before * 0.8, `${left} of ${before} left`);
+  run(g, 4);
+  assert.equal(g.s.shots.length, 0);
+
+  let caught = 0;
+  for (let seed = 0; seed < 12; seed++) {
+    const h = createGame({ seed: seed * 77, autopilot: true });
+    let mine = 0;
+    h.start(0); run(h, 300, (s) => { for (const e of s.events) if (e.type === 'power' && e.kind === 'D') mine++; });
+    assert.ok(mine <= 1, 'at most one a run');
+    caught += mine;
+  }
+  assert.ok(caught < 10, `${caught} in 12 games`);
+});
+
+test('the About window shows the released version and a well-formed QR', () => {
+  assert.equal(VERSION, JSON.parse(readFileSync(new URL('../../package.json', import.meta.url))).version);
+  assert.equal(QR.length, 29);
+  assert.ok(QR.every((r) => /^[#.]{29}$/.test(r)));
 });

@@ -4,6 +4,7 @@ import { W, STAGES, LAST } from './assets.js';
 import { createGame } from './core.js';
 import { createRenderer } from './render.js';
 import { AudioEngine } from './audio.js';
+import { setupAbout } from './about.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game'), screen = $('screen'), win = $('win');
@@ -19,6 +20,7 @@ const audio = new AudioEngine();
 const renderer = createRenderer(canvas);
 
 let mode = 'title', paused = false, last = 0, acc = 0, loading = 1.3, lastBorder = '', savedHi = hi;
+let steerId = null, touch = false; // the finger that moves the bat; whether this is a touch device
 const reduced = () => $('reduced').checked;
 
 function saveHi() {
@@ -44,7 +46,11 @@ function rollPopup() {
   return hit;
 }
 
+const about = setupAbout({ onOpen: () => togglePause(true), onChange: () => setStatus() });
+
 function setStatus() {
+  $('fire').hidden = !(touch && mode === 'play' && !paused && s.stage === 5);
+  $('install').hidden = !(mode === 'title' && about.canInstall()); // never reflow the page mid-game
   $('status').textContent = mode === 'title' ? 'Ready' : paused ? 'Paused' : STAGES[s.stage].name;
   $('pause').textContent = paused ? 'Resume' : 'Pause';
 }
@@ -92,7 +98,7 @@ function fullscreen() {
 function primary() { // space / tap / click
   if (mode === 'title') start();
   else if (paused) togglePause(false);
-  else game.launch();
+  else if (!game.launch()) game.fire();
 }
 
 // ---- events from the simulation --------------------------------------
@@ -102,7 +108,9 @@ function dispatch(events) {
       case 'brick': audio.brick(s.stage, e.combo, e.dead); break;
       case 'paddle': audio.paddle(s.stage); break;
       case 'wall': audio.wall(s.stage); break;
-      case 'launch': audio.launch(s.stage); break;
+      case 'launch': audio.launch(s.stage); if (params.has('danmaku')) game.give('D'); break;
+      case 'shot': audio.shot(); break;
+      case 'danmaku': audio.danmaku(e.n); break;
       case 'lost': audio.lost(s.stage); saveHi(); break;
       case 'power': audio.power(e.kind); break;
       case 'invader': audio.invader(); break;
@@ -150,14 +158,25 @@ function pointerX(e) {
   const r = canvas.getBoundingClientRect();
   return (e.clientX - r.left) * W / r.width;
 }
-canvas.addEventListener('pointermove', (e) => { if (mode === 'play' && !paused) game.setPaddleX(pointerX(e)); });
+// The first finger down steers. Any other finger, on the screen or on the FIRE
+// button, only shoots: it must never drag the bat away from the first one.
+const isSteering = (e) => e.pointerType !== 'touch' || e.pointerId === steerId;
+canvas.addEventListener('pointermove', (e) => { if (mode === 'play' && !paused && isSteering(e)) game.setPaddleX(pointerX(e)); });
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   canvas.setPointerCapture?.(e.pointerId);
-  if (mode === 'play' && !paused) game.setPaddleX(pointerX(e));
-  primary();
+  const second = e.pointerType === 'touch' && steerId !== null;
+  if (e.pointerType === 'touch' && !second) steerId = e.pointerId;
+  if (mode === 'play' && !paused && !second) game.setPaddleX(pointerX(e));
+  if (e.pointerType === 'touch' && !second && mode === 'play' && !paused) game.launch();
+  else primary();
 });
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (e) => { if (e.pointerId === steerId) steerId = null; });
+window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !touch) { touch = true; setStatus(); } }, true);
+$('fire').addEventListener('pointerdown', (e) => { e.preventDefault(); primary(); });
+$('fire').addEventListener('contextmenu', (e) => e.preventDefault()); // long press
 window.addEventListener('keydown', (e) => {
+  if (about.isOpen()) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (isControl(e.target) && (k === ' ' || k === 'Enter' || k.startsWith('Arrow'))) return;
   if ([' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) e.preventDefault();
@@ -192,6 +211,7 @@ game.start(0); s.running = false;
 setStatus();
 if (params.has('demo')) start(Number(params.get('stage')) || 0);
 requestAnimationFrame(frame);
+navigator.serviceWorker?.register('sw.js').catch(() => {}); // offline play and installability
 
 // Hook for automated tests and README captures.
 window.__brickmas = {

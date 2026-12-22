@@ -77,6 +77,7 @@ export function createRenderer(canvas) {
           if (e.dead) { for (let i = 0; i < 9; i++) spark(e.cx + (Math.random() - 0.5) * 280, e.cy + (Math.random() - 0.5) * 100, 12, i % 2 ? 230 : 0, i % 2 ? 40 : 80, 320, 7, 1.2); shake = 10; glitchT = 0.5; }
           float(e.x, e.y - 10, '+' + e.pts, 60);
           break;
+        case 'shot': spark(s.paddle.x, PADDLE_Y - 10, 3, 120, 70, 120, 3, 0.2); break;
         case 'paddle': if (st >= 2) spark(e.x, e.y + 4, 4, 180, 70, 150, 3, 0.3); break;
         case 'lost': shake = 10; glitchT = 0.45; break;
         case 'power': float(s.paddle.x, PADDLE_Y - 26, e.kind === 'L' ? '1UP' : 'OK!', POWER_HUES[e.kind]); spark(s.paddle.x, PADDLE_Y, 14, POWER_HUES[e.kind], 65, 260); break;
@@ -382,12 +383,25 @@ export function createRenderer(canvas) {
       g.fillStyle = '#ffd24a'; g.fillRect(o.x - 4, o.y - o.r - 5, 8, 6); g.fillRect(o.x - 1, o.y - o.r - 9, 2, 4);
     }
     for (const d of s.drops) {
-      const x = Math.round(d.x - 15), y = Math.round(d.y - 9), hue = POWER_HUES[d.kind];
+      const x = Math.round(d.x - 15), y = Math.round(d.y - 9), hue = d.kind === 'D' ? d.t * 400 : POWER_HUES[d.kind]; // the rare one cycles
       g.fillStyle = '#000'; g.fillRect(x - 2, y - 2, 34, 22);
       g.fillStyle = hsl(hue, 100, Math.sin(d.t * 12) > 0 ? 55 : 42); g.fillRect(x, y, 30, 18);
       g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(x, y, 30, 3);
       if (s.stage === 7) { g.fillStyle = '#ffd24a'; g.fillRect(x + 13, y, 4, 18); }
       drawText(g, d.kind, x + 15, y + 2, 2, '#000', 'center', true);
+    }
+  }
+
+  function drawShots(s, v) {
+    if (!v.reduced && s.shots.length) {
+      g.globalCompositeOperation = 'lighter';
+      for (const q of s.shots) if (q.danmaku) { g.fillStyle = hsl(q.hue, 100, 50, 0.3); g.fillRect(q.x - 10, q.y - 10, 20, 20); }
+      g.globalCompositeOperation = 'source-over';
+    }
+    for (const q of s.shots) {
+      if (!q.danmaku) { g.fillStyle = '#fff'; g.fillRect(snap(q.x) - 1, snap(q.y) - 9, PX, PX * 6); continue; }
+      g.fillStyle = hsl(q.hue, 100, 60); g.beginPath(); g.arc(q.x, q.y, q.solid ? 7 : 5, 0, TAU); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, q.solid ? 4 : 2, 0, TAU); g.fill();
     }
   }
 
@@ -471,6 +485,7 @@ export function createRenderer(canvas) {
     let fx = '';
     if (s.fx.fire > 0) fx += ` FIRE ${Math.ceil(s.fx.fire)}`;
     if (s.fx.wide > 0) fx += ` WIDE ${Math.ceil(s.fx.wide)}`;
+    if (s.fx.danmaku > 0) fx += ` DANMAKU ${Math.ceil(s.fx.danmaku)}`;
     if (s.fx.slow > 0) fx += ` SLOW ${Math.ceil(s.fx.slow)}`;
     if (fx) drawText(g, fx.trim(), 12, H - 18, 2, '#fff', 'left', false);
   }
@@ -500,7 +515,7 @@ export function createRenderer(canvas) {
     drawText(g, '1986 CALLED. REALITY IS NO LONGER SUPPORTED.', W / 2, 210, 2, '#0ff', 'center', false);
     for (let i = 0; i < 32; i++) box(i * CELL, 246, CELL, PX * 2, ZXB[1 + ((i + shift) % 6)]);
     drawText(g, 'MOUSE / TOUCH / ARROWS ... MOVE THE BAT', W / 2, 282, 2, '#fff', 'center', false);
-    drawText(g, 'SPACE OR TAP ............ LAUNCH', W / 2, 306, 2, '#fff', 'center', false);
+    drawText(g, 'SPACE OR TAP ............ LAUNCH / FIRE', W / 2, 306, 2, '#fff', 'center', false);
     drawText(g, 'P PAUSE   M SOUND   F FULLSCREEN   R RESET', W / 2, 330, 2, '#fff', 'center', false);
     drawText(g, 'FIVE MINUTES. EIGHT STAGES. ONE BAT.', W / 2, 372, 2, '#ff0', 'center', false);
     if (Math.floor(T * 2.5) % 2) drawText(g, '~ PRESS SPACE OR TAP TO START', W / 2, 420, 3, '#0f0', 'center');
@@ -528,6 +543,7 @@ export function createRenderer(canvas) {
     if (!v.frozen) shake *= Math.pow(0.002, dt);
     drawBricks(s, v);
     drawActors(s, v);
+    drawShots(s, v);
     drawPaddle(s, v);
     drawBalls(s, v);
     drawParticles(s, v, dt);

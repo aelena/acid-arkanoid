@@ -80,7 +80,7 @@ try {
     const seen = await page.evaluate(() => {
       const b = window.__brickmas, seen = new Set();
       b.game.s.autopilot = true;
-      for (let i = 0; i < 34; i++) { b.skip(10); seen.add(b.game.s.stage); }
+      for (let i = 0; i < 340; i++) { b.skip(1); seen.add(b.game.s.stage); }
       return [...seen];
     });
     assert.deepEqual(seen.sort(), [0, 1, 2, 3, 4, 5, 6, 7]);
@@ -139,6 +139,49 @@ try {
     const s = await state(mob);
     assert.equal(s.stuck, false);
     assert.ok(Math.abs(s.px - 768 * 0.8) < 60, `bat at ${s.px}`);
+  });
+  await step('invaders: a second finger or the FIRE button shoots without moving the bat', async () => {
+    assert.equal(await mob.isVisible('#fire'), false);
+    await mob.evaluate(() => { const b = window.__brickmas; b.start(5); b.game.launch(); b.game.s.lives = 5; });
+    const box = await mob.locator('#game').boundingBox(), btn = await mob.locator('#fire').boundingBox();
+    assert.ok(btn.y > box.y + box.height, 'button is clear of the playfield');
+    const cdp = await phone.newCDPSession(mob);
+    const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+    const one = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.9, id: 1 };
+    const shots = () => mob.evaluate(() => window.__brickmas.game.s.shots.length);
+    await send('touchStart', [one]); await mob.waitForTimeout(100);
+    assert.equal(await shots(), 0, 'steering does not shoot');
+    for (const two of [{ x: box.x + box.width * 0.9, y: box.y + box.height * 0.5, id: 2 }, { x: btn.x + btn.width / 2, y: btn.y + btn.height / 2, id: 2 }]) {
+      await mob.evaluate(() => { window.__brickmas.game.s.shots = []; });
+      await send('touchStart', [one, two]);
+      await mob.waitForFunction(() => window.__brickmas.game.s.shots.length === 1);
+      assert.ok(Math.abs((await state(mob)).px - 768 * 0.3) < 4, 'bat stayed under the first finger');
+      await send('touchEnd', [two]); await mob.waitForTimeout(60);
+    }
+    await send('touchEnd', []);
+  });
+  await step('About shows version, QR and URL, and pauses the game', async () => {
+    await mob.tap('#about');
+    assert.equal((await state(mob)).paused, true);
+    assert.match(await mob.textContent('#about-box'), /Version \d+\.\d+\.\d+/);
+    assert.equal(await mob.getAttribute('#share-url', 'href'), 'https://aelena.com/acid-arkanoid/');
+    const r = await mob.evaluate(() => { const d = document.getElementById('about-box'), b = d.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: innerHeight, over: d.scrollHeight > d.clientHeight }; });
+    assert.ok(r.top >= 0 && r.bottom <= r.h && !r.over, JSON.stringify(r));
+    await mob.tap('#about-ok');
+    assert.equal(await mob.isVisible('#about-box'), false);
+  });
+  await step('Chrome finds nothing that blocks installing', async () => {
+    const cdp = await phone.newCDPSession(mob);
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+    const real = installabilityErrors.filter((e) => e.errorId !== 'in-incognito'); // test contexts are always incognito
+    assert.deepEqual(real, []);
+  });
+  await step('the installed game starts offline', async () => {
+    await mob.evaluate(() => navigator.serviceWorker.ready);
+    await phone.setOffline(true);
+    await mob.reload();
+    await mob.waitForFunction(() => window.__brickmas?.mode === 'title');
+    await phone.setOffline(false);
   });
   await phone.close();
 

@@ -75,6 +75,35 @@ canvas {
 .win:fullscreen { width: 100vw; height: 100vh; display: flex; flex-direction: column; align-items: stretch; border: 0; }
 .win:fullscreen .screen { flex: 1; min-height: 0; display: grid; place-items: center; padding: 1.5vmin; }
 .win:fullscreen canvas { width: auto; height: 100%; max-width: 100%; }
+[hidden] { display: none !important; }
+/* Touch only, invaders stage only. Fixed, so its arrival never moves the game. */
+#fire {
+  position: fixed; z-index: 2; touch-action: none;
+  left: 16px; right: 16px; height: 84px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  background: #d7141e; color: #fff; font-size: 24px; font-weight: bold; letter-spacing: 6px;
+}
+.win:fullscreen #fire { bottom: calc(120px + env(safe-area-inset-bottom)); }
+@media (orientation: landscape) {
+  /* In the black margin beside the window, under the right thumb. */
+  #fire, .win:fullscreen #fire {
+    left: auto; right: calc(6px + env(safe-area-inset-right)); bottom: 12vh; height: 40vh; padding: 0;
+    width: clamp(60px, calc((100vw - (100dvh - var(--chrome)) * 4 / 3) / 2 - 16px), 180px);
+    font-size: 18px; letter-spacing: 1px;
+  }
+}
+dialog {
+  width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 8px); overflow: auto;
+  padding: 3px; color: #000; background: #c0c0c0;
+  border: 2px solid; border-color: #fff #404040 #404040 #fff;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .6); }
+.about { padding: 10px; text-align: center; font-size: 13px; line-height: 1.4; }
+.about p { margin: 0 0 10px; }
+.about a { color: #000080; font-weight: bold; user-select: text; -webkit-user-select: text; }
+.about canvas { width: min(222px, 50dvh); aspect-ratio: 1; margin: 0 auto 10px; cursor: default; }
+.about .row { display: flex; justify-content: center; gap: 8px; margin: 0; }
+.about .row button { min-width: 84px; padding-block: 7px; }
 @media (max-width: 560px) {
   .win { --chrome: 140px; border-width: 0; padding: 0; }
   button { padding: 7px 10px; }
@@ -83,4 +112,10 @@ canvas {
 @media (max-height: 480px) {
   .win { --chrome: 72px; }
   .statusbar { display: none; }
+}
+@media (max-height: 480px) {
+  dialog { width: min(480px, calc(100vw - 16px)); }
+  .about { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 14px; padding: 8px; }
+  .about canvas { grid-row: 1 / span 4; grid-column: 1; width: min(222px, 64dvh); margin: 0; }
+  .about p { grid-column: 2; margin: 0; }
 }
